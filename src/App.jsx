@@ -6,11 +6,19 @@ import Sidebar from './components/sidebar/SideBar';
 import Header from './components/header/Header';
 import StatsCard from './components/statsCard/StatsCard';
 import ProductCard from './components/productCard/ProductCard';
+import Login from './components/login/Login';
+import Register from './components/login/Register';
 
-import { fetchProducts, fetchCategories } from './Services/api';
+import { fetchProducts, fetchCategories, getStoredUser, logout as apiLogout } from './Services/api';
 import { calculateStats, filterProducts } from './utils/helpers';
 
 function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    const accessToken = localStorage.getItem('accessToken');
+    const user = getStoredUser();
+    return accessToken && user ? user : null;
+  });
+  const [showRegister, setShowRegister] = useState(false);
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [categories, setCategories] = useState(['all']);
@@ -25,8 +33,10 @@ function App() {
   });
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (isAuthenticated) {
+      loadData();
+    }
+  }, [isAuthenticated]);
 
   const loadData = async () => {
     try {
@@ -63,6 +73,37 @@ function App() {
     setSearchTerm(term);
   };
 
+  const handleLogin = (userData) => {
+    setIsAuthenticated(userData);
+  };
+
+  const handleRegister = (userData) => {
+    setIsAuthenticated(userData);
+  };
+
+  const handleLogout = () => {
+    apiLogout();
+    setIsAuthenticated(null);
+    setShowRegister(false);
+  };
+
+  if (!isAuthenticated) {
+    if (showRegister) {
+      return (
+        <Register
+          onSwitch={() => setShowRegister(false)}
+          onRegister={handleRegister}
+        />
+      );
+    }
+    return (
+      <Login
+        onLogin={handleLogin}
+        onSwitch={() => setShowRegister(true)}
+      />
+    );
+  }
+
   if (loading) {
     return (
       <div className="loading-container">
@@ -84,6 +125,8 @@ function App() {
         <Header
           searchTerm={searchTerm}
           onSearchChange={handleSearchChange}
+          user={isAuthenticated}
+          onLogout={handleLogout}
         />
 
         <div className="stats-grid">
